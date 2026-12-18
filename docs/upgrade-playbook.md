@@ -46,6 +46,24 @@ do **not** require this procedure.
 | Admin key access (offline HSM / hardware wallet) | — |
 | A snapshot / export of on-chain data | See step 4.3 |
 
+> **Testnet vs. mainnet:** these environments use separate contract IDs,
+> RPC endpoints, and network passphrases and must never be mixed.
+> Set the variables below before any `soroban contract` command and confirm
+> which environment you are targeting before each session.
+>
+> | Variable | Testnet value | Mainnet value |
+> |----------|---------------|---------------|
+> | `RPC_URL` | `https://soroban-testnet.stellar.org` | `https://mainnet.stellar.validationcloud.io/v1/<key>` (operator-supplied) |
+> | `PASSPHRASE` | `Test SDF Network ; September 2015` | `Public Global Stellar Network ; September 2015` |
+> | `CONTRACT_ID` | Your testnet contract ID | Your mainnet contract ID |
+> | `ADMIN_SECRET` | Testnet-only throwaway key | Offline hardware-wallet key; never stored in a file |
+>
+> Never export `ADMIN_SECRET` with a mainnet key in a shell profile or CI
+> variable. Load it from the hardware wallet immediately before the
+> upgrade transaction and unset it afterward.
+> See [Admin Key Management](governance-and-security.md#admin-key-management)
+> for multi-signature requirements on mainnet.
+
 ---
 
 ## 3  Schema Versioning Primer
@@ -389,8 +407,10 @@ the pre-upgrade backup and roll back the WASM.
 
 - [Contract upgrade source](../src/contract.rs) — `upgrade()`, `migrate()`, `get_schema_version()`
 - [Schema versioning](../src/migration.rs) — migration framework
-- [Governance and security](governance-and-security.md)
+- [Migration guide](migration-guide.md) — batch-size semantics, state-preservation procedure, preflight dry run
+- [Governance and security](governance-and-security.md) — admin key management and multi-sig requirements
 - [Admin audit log](admin-audit-log.md)
 - [Contract functions reference](CONTRACT_FUNCTIONS.md)
+- [Key rotation scope](key-rotation-scope.md) — rotating signing credentials without downtime
 - [RUNBOOK](RUNBOOK.md)
 - [Release packaging](../scripts/package_release.sh)
