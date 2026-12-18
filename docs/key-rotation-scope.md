@@ -166,10 +166,44 @@ wrong authorization) leaves the attestor inactive.
 
 ---
 
+## Quick-reference sequence
+
+The table below is a minimal ordered checklist. Consult the scenario sections
+above for the full reasoning behind each step.
+
+### SEP-10 key rotation (no downtime)
+
+| # | Action | Where |
+|---|--------|-------|
+| 1 | Generate new Ed25519 keypair off-chain | Operator workstation or HSM |
+| 2 | Add new private key to host keystore (`anchorkit credentials add`) | Host; see [credential-lifecycle.md](credential-lifecycle.md) |
+| 3 | Call `rotate_sep10_key(issuer, new_public_key)` with admin account | On-chain (testnet first; see [upgrade-playbook.md §2](upgrade-playbook.md#2-prerequisites-and-tools)) |
+| 4 | Verify `sep10key.rotated` event was emitted | Stellar CLI or explorer |
+| 5 | Allow one TTL period for in-flight tokens signed by the old key to drain | No action required; old key accepted during TTL |
+| 6 | Remove old private key from keystore once TTL has elapsed | Host cleanup |
+
+### Attestor key rotation (non-compromise)
+
+| # | Action | Where |
+|---|--------|-------|
+| 1 | Generate new Ed25519 keypair off-chain | Operator workstation or HSM |
+| 2 | Call `revoke_attestor(attestor)` with admin account | On-chain — attestor is immediately inactive |
+| 3 | Call `register_attestor(attestor, new_public_key, ...)` with admin account | On-chain |
+| 4 | Add new private key to attestor service keystore | Host |
+| 5 | Verify `is_attestor(attestor)` returns `true` and new key is stored | Stellar CLI |
+
+For a compromised key: follow the same sequence but do **not** use
+`reactivate_attestor` at step 3 — that would restore the compromised key.
+See [Required sequence for each scenario](#required-sequence-for-each-scenario).
+
+---
+
 ## Related references
 
 - Revocation workflow and verification steps: [`docs/attestor-roles.md` — Operational note: revoke a compromised or retired attestor](attestor-roles.md#operational-note-revoke-a-compromised-or-retired-attestor)
 - Admin key management and multi-sig requirements: [`docs/governance-and-security.md` — Admin Key Management](governance-and-security.md#admin-key-management)
 - Contract entry point reference: [`docs/CONTRACT_FUNCTIONS.md`](CONTRACT_FUNCTIONS.md)
 - Error codes for authorization failures: [`docs/error-codes.md`](error-codes.md) — codes 3 (`AttestorNotRegistered`), 4 (`UnauthorizedAttestor`), 28 (`Unauthorized`), 59 (`AttestorRevoked`), 61 (`SignatureVerificationFailed`)
+- Local keystore management: [`docs/credential-lifecycle.md`](credential-lifecycle.md) — `anchorkit credentials rotate` and related subcommands
+- Production upgrade environment setup: [`docs/upgrade-playbook.md` — Prerequisites and Tools](upgrade-playbook.md#2-prerequisites-and-tools) — testnet vs. mainnet variable separation
 - Source: `src/contract.rs` — `rotate_sep10_key` (line 3043), `revoke_attestor` (line 3348)
