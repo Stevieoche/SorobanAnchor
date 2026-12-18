@@ -430,6 +430,52 @@ cargo build --release --lib
 echo "✓ SEP modules build in all configurations"
 ```
 
+## Environment Fingerprint Output
+
+The environment fingerprint summarises the active build path so both developers
+and release operators can confirm which code is running without reading source.
+
+### What the fingerprint reports
+
+| Field | Native (std) build | WASM build |
+|-------|--------------------|------------|
+| `build_target` | `native` | `wasm32` |
+| `std_enabled` | `true` | `false` |
+| `wasm_feature` | `false` | `true` |
+| `cli_included` | `true` (binary present) | `false` (no binary) |
+| `host_modules` | `config`, `http_client`, `webhook`, `metrics` | _(excluded)_ |
+| `shared_modules` | `contract`, `errors`, `domain_validator`, `rate_limiter`, `migration` | same |
+
+### How to read it
+
+- **Developers** use the fingerprint to confirm that a feature gate (`#[cfg(feature = "std")]`,
+  `#[cfg(not(feature = "wasm"))]`) is working as expected after a change to
+  `Cargo.toml` or a module attribute.
+- **Release operators** use it to verify that the artifact they are about to
+  deploy is the correct variant (native CLI vs. on-chain WASM) before
+  submitting a transaction. The `build_target` and `cli_included` fields
+  are the two values to check first.
+
+### Confirm the fingerprint before deploying
+
+```bash
+# Native build: confirm CLI binary and correct target
+./target/release/anchorkit env-fingerprint
+# Expected: build_target=native, std_enabled=true, cli_included=true
+
+# WASM build: use wasm-objdump or strings to check exported symbols
+wasm-objdump -x target/wasm32-unknown-unknown/release/anchorkit.wasm \
+  | grep -E 'upgrade|migrate|get_schema_version'
+# Expected: contract entry points present, no clap/reqwest/rpassword symbols
+```
+
+A mismatch (for example `std_enabled=false` on a binary that was expected
+to include the CLI) means the wrong feature combination was used at build time.
+Re-run with the correct flags from [build-matrix.md](build-matrix.md) before
+proceeding.
+
+---
+
 ## Summary Checklist
 
 - [ ] **Cargo.toml changes verified**
@@ -516,18 +562,24 @@ After successful verification:
    ```
 
 3. **Update CI/CD:** Add the build matrix test to your CI pipeline:
+
    ```yaml
    # Example for GitHub Actions
    - name: Build matrix test
      run: ./scripts/test_build_matrix.sh
    ```
 
-4. **Release notes:** Document the new build requirements for users
+4. **Release notes:** Document the new build requirements for users.
+   See [changelog-generation.md](changelog-generation.md) for the commit
+   message convention.
 
 ## Support
 
 For issues or questions:
-1. Check [docs/build-matrix.md](../docs/build-matrix.md) for detailed information
-2. Review build logs in `/tmp/*.log`
-3. Run with `--verbose` flag for detailed output
-4. Consult Cargo documentation on features: https://doc.rust-lang.org/cargo/reference/features.html
+
+1. Check [docs/build-matrix.md](build-matrix.md) for the full feature/target reference.
+2. Check [docs/BUILD_TARGETS.md](BUILD_TARGETS.md) for which targets are tested in CI.
+3. Review build logs in `/tmp/*.log` or run with `--verbose`.
+4. Consult the [architecture module responsibility matrix](ARCHITECTURE.md#responsibility-matrix)
+   to understand which modules compile in each build.
+5. See the Cargo features reference at <https://doc.rust-lang.org/cargo/reference/features.html>.

@@ -12,6 +12,27 @@ AnchorKit enforces consistent code formatting and quality through automated tool
 
 ## Before Opening a PR
 
+### Pre-submission checklist
+
+Copy this block and tick each item before opening the PR. Items marked
+*optional* are not required but recommended for changes that touch the
+relevant area.
+
+```
+[ ] make fmt-check           # no formatting drift
+[ ] make lint                # zero clippy warnings at -D warnings
+[ ] make test                # all tests pass on the target commit
+[ ] cargo check --no-default-features   # core library compiles without std
+[ ] make wasm                # WASM artifact builds (wasm32-unknown-unknown)
+[ ] make doc-lint            # no broken links or markdown errors
+[ ] bash scripts/validate-docs.sh --file docs/<changed-file>.md   # if docs changed
+[ ] API snapshot regenerated (scripts/snapshot_api.sh)            # if public API changed (optional)
+[ ] CHANGELOG entry / commit footer matches scope of change       # if user-visible (optional)
+```
+
+For security-sensitive changes (auth, crypto, HTTP, deployment), also complete
+the [Security Review Checklist](SECURITY_REVIEW_CHECKLIST.md).
+
 Copy this block to run the minimum local checks. Every command exists in this
 repository. Commands marked *optional* are not required for a PR.
 
@@ -300,6 +321,8 @@ page is the owner of its topic. Link to it rather than repeating its steps.
 | Protocol behavior or contract functions | [CONTRACT_FUNCTIONS.md](CONTRACT_FUNCTIONS.md), [error-codes.md](error-codes.md) |
 | Configuration and config validation | [RUNBOOK.md](RUNBOOK.md) (Configuration Validation), [attestor-roles.md](attestor-roles.md), [`configs/`](../configs/) |
 | Contract upgrades and schema changes | [upgrade-playbook.md](upgrade-playbook.md), [migration-guide.md](migration-guide.md) |
+| Key or credential rotation | [key-rotation-scope.md](key-rotation-scope.md), [credential-lifecycle.md](credential-lifecycle.md) |
+| Environment build separation (std vs. WASM) | [environment-abstraction-verification.md](environment-abstraction-verification.md), [build-matrix.md](build-matrix.md) |
 | Release process | [release-checklist.md](release-checklist.md), [release-signing.md](release-signing.md), [changelog-generation.md](changelog-generation.md) |
 | Security-sensitive code (auth, crypto, HTTP, deployment) | [SECURITY_REVIEW_CHECKLIST.md](SECURITY_REVIEW_CHECKLIST.md), [governance-and-security.md](governance-and-security.md) |
 | Service operation | [service-management.md](service-management.md), [RUNBOOK.md](RUNBOOK.md) |
